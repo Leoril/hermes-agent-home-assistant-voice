@@ -9,3 +9,5 @@ home-assistant-intents==2026.9.17
 mutagen==1.48.1
 pymicro-vad==2.1.0
 pyspeex-noise==2.0.1
+
+habluetooth==6.26.11
