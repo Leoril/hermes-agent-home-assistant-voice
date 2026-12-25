@@ -32,10 +32,16 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util.ulid import ulid_now
 
 from . import HermesConfigEntry
-from .api import HermesAuthError, HermesClient, HermesConnectionError, HermesError, TextDelta
+from .api import (
+    HermesAuthError,
+    HermesClient,
+    HermesConnectionError,
+    HermesError,
+    TextDelta,
+    model_request_kwargs,
+)
 from .const import (
     CONF_HANDOFF,
-    CONF_MODEL,
     CONF_PROMPT,
     CONF_RESET_PHRASES,
     CONF_STREAM,
@@ -477,7 +483,7 @@ class HermesConversationEntity(
                 user_input.text,
                 conversation=hermes_conversation,
                 instructions=instructions,
-                model=options.get(CONF_MODEL) or None,
+                **model_request_kwargs(options),
                 session_key=options.get(CONF_SESSION_KEY) or None,
                 timeout=float(options.get(CONF_TIMEOUT, DEFAULT_TIMEOUT)),
             ),
@@ -549,7 +555,7 @@ class HermesConversationEntity(
             user_input.text,
             conversation=hermes_conversation,
             instructions=instructions,
-            model=options.get(CONF_MODEL) or None,
+            **model_request_kwargs(options),
             session_key=options.get(CONF_SESSION_KEY) or None,
             timeout=float(options.get(CONF_TIMEOUT, DEFAULT_TIMEOUT)),
         )

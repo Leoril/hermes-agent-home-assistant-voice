@@ -62,6 +62,9 @@
         "data": {
           "prompt": "Voice instructions",
           "model": "Model override",
+          "provider": "Provider override",
+          "reasoning_effort": "Reasoning effort",
+          "fast_mode": "Fast mode",
           "session_key": "Memory session key",
           "timeout": "Maximum response time",
           "handoff_after": "Hand-off after",
@@ -71,7 +74,10 @@
         },
         "data_description": {
           "prompt": "Sent to Hermes as per-request instructions. Keep it asking for short, spoken answers.",
-          "model": "Leave empty to use the gateway's default model.",
+          "model": "Leave empty to use the gateway's default model. With recent Hermes versions, specify a provider as well to select a raw model ID without enabling gateway-wide direct model requests.",
+          "provider": "Optional Hermes provider ID (for example openai-codex). Leave empty to use gateway routing.",
+          "reasoning_effort": "Per-request thinking effort for this integration. Gateway default leaves Hermes unchanged. Supported levels depend on the selected model.",
+          "fast_mode": "Request standard or priority processing for this integration, or inherit Hermes settings. Priority may incur premium charges and is not supported by every provider.",
           "session_key": "Sent as X-Hermes-Session-Key to scope long-term memory. Leave empty to turn it off.",
           "timeout": "Give up on a Hermes request after this long.",
           "handoff_after": "If Hermes hasn't started speaking within this many seconds (max 29), say it's working on it and announce the answer on the voice device when ready. 0 waits for the answer instead.",

@@ -34,6 +34,9 @@ from custom_components.hermes_conversation.const import (
     CONF_API_KEY,
     CONF_HANDOFF,
     CONF_MODEL,
+    CONF_PROVIDER,
+    CONF_REASONING_EFFORT,
+    CONF_FAST_MODE,
     CONF_PROMPT,
     CONF_RESET_PHRASES,
     CONF_STREAM,
@@ -159,10 +162,31 @@ async def test_options_flow(hass: HomeAssistant, setup_entry: MockConfigEntry) -
     assert result["type"] is FlowResultType.FORM
     result = await hass.config_entries.options.async_configure(
         result["flow_id"],
-        {CONF_PROMPT: "Be brief.", CONF_MODEL: "claude-sonnet-5", CONF_TIMEOUT: 60},
+        {
+            CONF_PROMPT: "Be brief.",
+            CONF_MODEL: "gpt-6-luna",
+            CONF_PROVIDER: "openai-codex",
+            CONF_REASONING_EFFORT: "low",
+            CONF_FAST_MODE: "off",
+            CONF_TIMEOUT: 60,
+        },
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert setup_entry.options[CONF_MODEL] == "claude-sonnet-5"
+    assert setup_entry.options[CONF_MODEL] == "gpt-6-luna"
+    assert setup_entry.options[CONF_PROVIDER] == "openai-codex"
+    assert setup_entry.options[CONF_REASONING_EFFORT] == "low"
+    assert setup_entry.options[CONF_FAST_MODE] == "off"
+
+    # Return to inherited settings without changing the gateway.
+    result = await hass.config_entries.options.async_init(setup_entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {CONF_REASONING_EFFORT: "default", CONF_FAST_MODE: "default", CONF_TIMEOUT: 60},
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert setup_entry.options.get(CONF_PROVIDER) in (None, "")
+    assert setup_entry.options[CONF_REASONING_EFFORT] == "default"
+    assert setup_entry.options[CONF_FAST_MODE] == "default"
 
 
 async def test_options_flow_cleared_fields_stay_off(
@@ -267,6 +291,8 @@ async def test_converse_speaks_final_message(
     assert body["conversation"] == f"homeassistant-{result.conversation_id}"
     assert body["store"] is True
     assert "model" not in body
+    assert "provider" not in body
+    assert "model_options" not in body
     assert body["instructions"].startswith(DEFAULT_PROMPT)
     assert headers["Authorization"] == "Bearer secret"
     assert headers["X-Hermes-Session-Key"] == "homeassistant:assist"
@@ -308,6 +334,52 @@ async def test_device_area_and_model_passed(
     body = posts(aioclient_mock)[0][2]
     assert 'voice device "Voice PE" in the Kitchen' in body["instructions"]
     assert body["model"] == "my-model"
+
+
+@pytest.mark.parametrize("stream", [False, True])
+@pytest.mark.parametrize(
+    ("effort", "fast", "expected"),
+    [
+        ("default", "default", None),
+        ("low", "default", {"reasoning": {"effort": "low"}}),
+        ("none", "off", {"reasoning": {"enabled": False}, "service_tier": "normal"}),
+        ("default", "on", {"service_tier": "priority"}),
+        ("minimal", "on", {"reasoning": {"effort": "minimal"}, "service_tier": "priority"}),
+    ],
+)
+async def test_per_request_model_options(
+    hass: HomeAssistant,
+    setup_entry: MockConfigEntry,
+    aioclient_mock: AiohttpClientMocker,
+    stream,
+    effort,
+    fast,
+    expected,
+) -> None:
+    """Both voice paths send the same opt-in model configuration."""
+    hass.config_entries.async_update_entry(
+        setup_entry,
+        options={
+            **setup_entry.options,
+            CONF_STREAM: stream,
+            CONF_MODEL: "gpt-6-luna",
+            CONF_PROVIDER: "openai-codex",
+            CONF_REASONING_EFFORT: effort,
+            CONF_FAST_MODE: fast,
+        },
+    )
+    await hass.async_block_till_done()
+    aioclient_mock.post(RESPONSES, json=hermes_response("Okay."))
+    await _converse(hass, "Hello")
+
+    body = posts(aioclient_mock)[0][2]
+    assert body.get("stream", False) is stream
+    assert body["model"] == "gpt-6-luna"
+    assert body["provider"] == "openai-codex"
+    if expected is None:
+        assert "model_options" not in body
+    else:
+        assert body["model_options"] == expected
 
 
 @pytest.mark.parametrize(

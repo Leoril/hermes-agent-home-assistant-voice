@@ -19,6 +19,9 @@ from custom_components.hermes_conversation.const import (
     CONF_API_KEY,
     CONF_HANDOFF,
     CONF_MODEL,
+    CONF_PROVIDER,
+    CONF_REASONING_EFFORT,
+    CONF_FAST_MODE,
     CONF_URL,
     DOMAIN,
 )
@@ -34,7 +37,14 @@ async def test_ask_returns_the_answer(
     hass: HomeAssistant, setup_entry: MockConfigEntry, aioclient_mock: AiohttpClientMocker
 ) -> None:
     hass.config_entries.async_update_entry(
-        setup_entry, options={**setup_entry.options, CONF_MODEL: "my-model"}
+        setup_entry,
+        options={
+            **setup_entry.options,
+            CONF_MODEL: "my-model",
+            CONF_PROVIDER: "openai-codex",
+            CONF_REASONING_EFFORT: "low",
+            CONF_FAST_MODE: "off",
+        },
     )
     await hass.async_block_till_done()
     aioclient_mock.post(RESPONSES, json=hermes_response("**You have 3 unread emails.**"))
@@ -51,6 +61,10 @@ async def test_ask_returns_the_answer(
     assert body["input"] == "How many unread emails?"
     assert body["conversation"] == first["conversation"]
     assert body["model"] == "my-model"
+    assert body["provider"] == "openai-codex"
+    assert body["model_options"] == {
+        "reasoning": {"effort": "low"}, "service_tier": "normal"
+    }
     # No spoken-reply instructions.
     assert "instructions" not in body
     assert headers["X-Hermes-Session-Key"] == "homeassistant:assist"
@@ -70,6 +84,8 @@ async def test_ask_continues_a_conversation_with_instructions(
     body = posts(aioclient_mock)[0][2]
     assert body["conversation"] == "morning-briefing"
     assert body["instructions"] == "Answer in plain text."
+    assert "model_options" not in body
+    assert "provider" not in body
 
 
 async def test_ask_waits_past_the_voice_hand_off(
