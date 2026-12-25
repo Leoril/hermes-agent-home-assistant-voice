@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import codecs
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Mapping
 from dataclasses import dataclass
 import json
 import logging
@@ -12,6 +12,16 @@ import time
 from typing import Any
 
 import aiohttp
+
+from .const import (
+    CONF_FAST_MODE,
+    CONF_MODEL,
+    CONF_PROVIDER,
+    CONF_REASONING_EFFORT,
+    FAST_MODE_OFF,
+    FAST_MODE_ON,
+    REASONING_EFFORTS,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -33,6 +43,26 @@ class TextDelta:
     """A piece of the assistant's reply, as Hermes writes it."""
 
     text: str
+
+
+def model_request_kwargs(options: Mapping[str, Any]) -> dict[str, Any]:
+    """Build entry-scoped model selections without overriding gateway defaults."""
+    model_options: dict[str, Any] = {}
+    effort = options.get(CONF_REASONING_EFFORT)
+    if effort in REASONING_EFFORTS:
+        model_options["reasoning"] = (
+            {"enabled": False} if effort == "none" else {"effort": effort}
+        )
+    fast = options.get(CONF_FAST_MODE)
+    if fast == FAST_MODE_ON:
+        model_options["service_tier"] = "priority"
+    elif fast == FAST_MODE_OFF:
+        model_options["service_tier"] = "normal"
+    return {
+        "model": options.get(CONF_MODEL) or None,
+        "provider": options.get(CONF_PROVIDER) or None,
+        "model_options": model_options or None,
+    }
 
 
 class HermesClient:
@@ -109,6 +139,8 @@ class HermesClient:
         model: str | None,
         session_key: str | None,
         timeout: float,
+        provider: str | None = None,
+        model_options: dict[str, Any] | None = None,
     ) -> str:
         """Run one agent turn and return the assistant's final text."""
         payload: dict[str, Any] = {
@@ -120,6 +152,10 @@ class HermesClient:
             payload["instructions"] = instructions
         if model:
             payload["model"] = model
+        if provider:
+            payload["provider"] = provider
+        if model_options:
+            payload["model_options"] = model_options
         _LOGGER.debug("[timing] Sending to %s: %r", conversation, text)
         sent = headers_at = time.monotonic()
 
@@ -170,6 +206,8 @@ class HermesClient:
         model: str | None,
         session_key: str | None,
         timeout: float,
+        provider: str | None = None,
+        model_options: dict[str, Any] | None = None,
     ) -> AsyncIterator[TextDelta]:
         """Run one agent turn and yield the reply as Hermes writes it.
 
@@ -187,6 +225,10 @@ class HermesClient:
             payload["instructions"] = instructions
         if model:
             payload["model"] = model
+        if provider:
+            payload["provider"] = provider
+        if model_options:
+            payload["model_options"] = model_options
         _LOGGER.debug("[timing] Sending to %s: %r", conversation, text)
         sent = time.monotonic()
 

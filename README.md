@@ -176,13 +176,33 @@ These are under the integration's **Configure** button.
 | Option | Default | What it does |
 |---|---|---|
 | Voice instructions | short, spoken, no markdown | Sent to Hermes as `instructions` on every turn |
-| Model override | *(empty)* | Use a specific model instead of the gateway's default |
+| Model override | *(empty)* | Use a specific model or gateway route alias |
+| Provider override | *(empty)* | Explicit Hermes provider ID (e.g. `openai-codex`) for direct model selection |
+| Reasoning effort | Gateway default | Request a model-supported thinking level, from none to ultra |
+| Fast mode | Gateway default | Request standard or priority processing; priority can cost more |
 | Start-over phrases | `start over, new conversation, reset conversation` | Saying exactly one of these starts a fresh Hermes conversation without asking Hermes. Clear it to turn this off |
 | New session after idle | 20 min | Start a fresh Hermes session when a conversation has had no activity for this long. `0` turns this off |
 | Memory session key | `homeassistant:assist` | Sent as `X-Hermes-Session-Key` to scope long-term memory. Clear it to turn this off |
 | Hand-off after | 15 s (max 29) | If Hermes hasn't started speaking by then, say "I'm working on that" and read the rest out on the voice device when it's ready. `0` waits instead |
 | Stream replies | on | Let the voice device start speaking as Hermes writes the reply. Turn off to wait for the whole answer |
 | Maximum response time | 600 s | Give up on a Hermes request after this long |
+
+### Per-request model settings
+
+On Hermes gateways that support `model_options` on `/v1/responses` (including
+Hermes Agent v1.0.3 / upstream commit `0d114645`), reasoning effort and fast mode
+can be set independently of the gateway configuration. Existing entries inherit
+the gateway defaults until an override is selected. Unsupported models/providers
+may ignore or reject some levels; priority processing can incur extra charges.
+
+For direct model IDs, set **Provider override** to the provider ID reported by
+`GET /api/model/options`. Otherwise, a recent gateway may ignore a bare model
+unless direct model requests were enabled on the gateway; configured route
+aliases still work without specifying a provider. Start a fresh conversation
+after changing the model, since existing Hermes sessions can retain their model.
+
+Settings apply to requests from this integration entry, including its `ask`
+action, not to the defaults used by other Hermes clients.
 
 ### Room and music context
 
@@ -258,7 +278,7 @@ conversation agent, but it goes through the voice path. Hermes gets the "short s
 sentences" instructions, and if it takes longer than the hand-off time you get back "I'm
 working on that" instead of the answer. `ask` skips both. It sends no instructions unless
 you give some, keeps any markdown in the answer, and waits as long as the **Maximum response
-time** option allows (10 minutes by default). The model override and memory session key
+time** option allows (10 minutes by default). The model, provider, reasoning, fast mode and memory session key
 options still apply.
 
 ### Gateway health

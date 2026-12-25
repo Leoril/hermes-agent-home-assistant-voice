@@ -20,6 +20,9 @@ from homeassistant.helpers.selector import (
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
     TextSelector,
     TextSelectorConfig,
     TextSelectorType,
@@ -38,6 +41,13 @@ from .const import (
     CONF_AUDIO_TOKEN,
     CONF_HANDOFF,
     CONF_MODEL,
+    CONF_PROVIDER,
+    CONF_REASONING_EFFORT,
+    CONF_FAST_MODE,
+    FAST_MODE_OFF,
+    FAST_MODE_ON,
+    MODEL_OPTION_DEFAULT,
+    REASONING_EFFORTS,
     CONF_PROMPT,
     CONF_RESET_PHRASES,
     CONF_STREAM,
@@ -293,6 +303,38 @@ class HermesOptionsFlow(OptionsFlowWithReload):
                     CONF_MODEL,
                     description={"suggested_value": options.get(CONF_MODEL)},
                 ): TextSelector(),
+                vol.Optional(
+                    CONF_PROVIDER,
+                    description={"suggested_value": options.get(CONF_PROVIDER)},
+                ): TextSelector(),
+                vol.Optional(
+                    CONF_REASONING_EFFORT,
+                    default=options.get(CONF_REASONING_EFFORT, MODEL_OPTION_DEFAULT),
+                ): SelectSelector(
+                    SelectSelectorConfig(
+                        options=[
+                            {"value": MODEL_OPTION_DEFAULT, "label": "Gateway default"},
+                            *(
+                                {"value": effort, "label": effort.capitalize()}
+                                for effort in REASONING_EFFORTS
+                            ),
+                        ],
+                        mode=SelectSelectorMode.DROPDOWN,
+                    )
+                ),
+                vol.Optional(
+                    CONF_FAST_MODE,
+                    default=options.get(CONF_FAST_MODE, MODEL_OPTION_DEFAULT),
+                ): SelectSelector(
+                    SelectSelectorConfig(
+                        options=[
+                            {"value": MODEL_OPTION_DEFAULT, "label": "Gateway default"},
+                            {"value": FAST_MODE_OFF, "label": "Off (standard)"},
+                            {"value": FAST_MODE_ON, "label": "On (priority)"},
+                        ],
+                        mode=SelectSelectorMode.DROPDOWN,
+                    )
+                ),
                 vol.Optional(
                     CONF_SESSION_KEY,
                     description={

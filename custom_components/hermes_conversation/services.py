@@ -18,13 +18,12 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.util.ulid import ulid_now
 
-from .api import HermesAuthError, HermesError
+from .api import HermesAuthError, HermesError, model_request_kwargs
 from .const import (
     ATTR_CONFIG_ENTRY_ID,
     ATTR_CONVERSATION,
     ATTR_INSTRUCTIONS,
     ATTR_MESSAGE,
-    CONF_MODEL,
     CONF_SESSION_KEY,
     CONF_TIMEOUT,
     DEFAULT_TIMEOUT,
@@ -65,7 +64,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
                 call.data[ATTR_MESSAGE],
                 conversation=conversation,
                 instructions=call.data.get(ATTR_INSTRUCTIONS),
-                model=options.get(CONF_MODEL) or None,
+                **model_request_kwargs(options),
                 session_key=options.get(CONF_SESSION_KEY) or None,
                 timeout=float(options.get(CONF_TIMEOUT, DEFAULT_TIMEOUT)),
             )
